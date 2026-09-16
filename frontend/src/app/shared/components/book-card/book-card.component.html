@@ -1,0 +1,55 @@
+<article class="card" [appReveal]="revealDelay()">
+  <div class="favorite">
+    <app-favorite-button [bookId]="book().id" [stopPropagation]="true" />
+  </div>
+
+  <a
+    class="link"
+    [routerLink]="['/books', book().id]"
+    [attr.aria-label]="'View ' + title()"
+  >
+    <div class="coverWrap">
+      @if (coverSrc()) {
+        <img
+          class="cover"
+          [src]="coverSrc()"
+          [srcset]="coverSrcSet()"
+          sizes="(max-width: 480px) 42vw, (max-width: 900px) 28vw, 220px"
+          [alt]="'Cover of ' + title()"
+          width="300"
+          height="400"
+          loading="lazy"
+          decoding="async"
+        />
+      } @else {
+        <div class="placeholder" aria-hidden="true">
+          <lucide-icon [img]="BookOpenIcon" [size]="40" />
+          <span>{{ title() }}</span>
+        </div>
+      }
+
+      <div class="badges">
+        @if (book().ocaid) {
+          <span class="badge download" title="Downloadable">
+            <lucide-icon [img]="DownloadIcon" [size]="12" aria-hidden="true" />
+            Free
+          </span>
+          <span class="badge preview" title="Preview available">
+            <lucide-icon [img]="EyeIcon" [size]="12" aria-hidden="true" />
+            Preview
+          </span>
+        }
+      </div>
+    </div>
+
+    <div class="body">
+      <h3 class="title">{{ title() }}</h3>
+      <p class="author">{{ author() }}</p>
+      <div class="meta">
+        @if (book().publish_year) {
+          <span class="year">{{ book().publish_year }}</span>
+        }
+      </div>
+    </div>
+  </a>
+</article>
