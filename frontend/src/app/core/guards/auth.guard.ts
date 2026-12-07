@@ -3,17 +3,31 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import type { CanActivateFn } from '@angular/router';
 import { Store } from '@ngrx/store';
-import { map, take } from 'rxjs';
+import { combineLatest, filter, map, take } from 'rxjs';
 
-import { selectIsAuthenticated } from '@store/auth/auth.selectors';
+import { TokenService } from '@core/services/token.service';
+import { environment } from '@env/environment';
+import {
+  selectAuthInitialized,
+  selectCurrentUser,
+} from '@store/auth/auth.selectors';
 
 /** Blocks navigation to protected routes for unauthenticated users. */
 export const authGuard: CanActivateFn = () => {
   const store = inject(Store);
   const router = inject(Router);
+  const tokenService = inject(TokenService);
+  const hasStoredToken = !!tokenService.get();
 
-  return store.select(selectIsAuthenticated).pipe(
+  return combineLatest([
+    store.select(selectCurrentUser),
+    store.select(selectAuthInitialized),
+  ]).pipe(
+    filter(
+      ([user, initialized]) =>
+        !!user || initialized || environment.authBypass || !hasStoredToken,
+    ),
     take(1),
-    map((isAuthenticated) => isAuthenticated || router.createUrlTree(['/login'])),
+    map(([user]) => !!user || router.createUrlTree(['/login'])),
   );
 };

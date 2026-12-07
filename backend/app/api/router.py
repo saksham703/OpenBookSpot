@@ -4,13 +4,27 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from app.api.routes import ai, auth, books, favorites, health, library, reviews
+from app.api.routes import (
+    admin,
+    ai,
+    auth,
+    books,
+    favorites,
+    health,
+    library,
+    recommendations,
+    reviews,
+    shelves,
+)
 
 api_router = APIRouter()
 api_router.include_router(health.router)
 api_router.include_router(auth.router)
+api_router.include_router(admin.router)
 api_router.include_router(books.router)
 api_router.include_router(favorites.router)
 api_router.include_router(library.router)
+api_router.include_router(shelves.router)
+api_router.include_router(recommendations.router)
 api_router.include_router(reviews.router)
 api_router.include_router(ai.router)

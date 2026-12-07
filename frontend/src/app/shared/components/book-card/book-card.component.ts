@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   input,
+  output,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BookOpen, Download, Eye, LucideAngularModule } from 'lucide-angular';
@@ -30,6 +31,8 @@ import { FavoriteButtonComponent } from '@shared/components/favorite-button/favo
 export class BookCardComponent {
   readonly book = input.required<Book>();
   readonly index = input(0);
+  readonly initialFavorited = input(false);
+  readonly favoriteChanged = output<boolean>();
 
   protected readonly BookOpenIcon = BookOpen;
   protected readonly DownloadIcon = Download;

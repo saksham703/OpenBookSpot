@@ -1,0 +1,26 @@
+<section class="shelves-page app-page" aria-labelledby="shelves-title">
+  <header class="shelves-header"><div><p class="app-eyebrow"><lucide-icon [img]="FolderHeartIcon" [size]="15" /> Custom shelves</p><h1 id="shelves-title">Collections with<br /><em>a point of view.</em></h1><p>Gather books around a project, a season, a feeling, or a person.</p></div><button type="button" (click)="openCreate()"><lucide-icon [img]="PlusIcon" [size]="17" /> New collection</button></header>
+
+  @if (loading()) { <div class="shelf-workspace skeleton" aria-label="Loading collections"></div> }
+  @else if (error()) { <div class="shelf-state"><lucide-icon [img]="FolderHeartIcon" [size]="50" /><h2>Your collections need a moment.</h2><p>{{ error() }}</p><button type="button" (click)="load()">Try again</button></div> }
+  @else if (!shelves().length) { <div class="shelf-state"><lucide-icon [img]="FolderHeartIcon" [size]="50" /><h2>Make a shelf that means something.</h2><p>Collections are flexible spaces for books that belong together for your own reasons.</p><button type="button" (click)="openCreate()">Create your first collection</button></div> }
+  @else {
+    <div class="shelf-workspace">
+      <aside class="collection-list" aria-label="Your collections"><div class="collection-list-title"><p class="nav-label">My collections</p><span>{{ shelves().length }}</span></div>@for (shelf of shelves(); track shelf.id) { <button type="button" [class.active]="selectedShelf().id === shelf.id" (click)="selectShelf(shelf.id)"><span class="collection-color" [style.background]="shelf.color"><lucide-icon [img]="FolderHeartIcon" [size]="17" /></span><span><strong>{{ shelf.name }}</strong><small>{{ shelf.book_count }} {{ shelf.book_count === 1 ? 'book' : 'books' }}</small></span><lucide-icon [img]="ChevronRightIcon" [size]="16" /></button> }</aside>
+
+      @if (selectedShelf(); as shelf) {
+        <section class="collection-detail" [style.--shelf-color]="shelf.color">
+          <header><div><p class="collection-visibility"><lucide-icon [img]="LockIcon" [size]="14" />Private collection</p><h2>{{ shelf.name }}</h2>@if (shelf.description) { <p>{{ shelf.description }}</p> }</div><div class="collection-actions"><button type="button" (click)="openEdit(shelf)" aria-label="Edit {{ shelf.name }}"><lucide-icon [img]="PencilIcon" [size]="17" /></button><button type="button" class="danger" (click)="deleteShelf(shelf)" aria-label="Delete {{ shelf.name }}"><lucide-icon [img]="TrashIcon" [size]="17" /></button></div></header>
+          @if (shelf.books.length) { <div class="collection-books">@for (book of shelf.books; track book.id; let i = $index) { <article [style.--delay]="i * 35 + 'ms'"><a [routerLink]="['/books', book.id]" class="collection-cover">@if (book.cover_url) { <img [src]="book.cover_url" [alt]="'Cover of ' + book.title" loading="lazy" /> } @else { <lucide-icon [img]="BookOpenIcon" [size]="32" /> }</a><div><a [routerLink]="['/books', book.id]"><h3>{{ book.title }}</h3></a><p>{{ book.author || 'Unknown author' }}</p></div><button type="button" (click)="removeBook(shelf, book.id)" aria-label="Remove {{ book.title }} from {{ shelf.name }}"><lucide-icon [img]="XIcon" [size]="15" /></button></article> }</div> }
+          @else { <div class="collection-empty"><lucide-icon [img]="BookOpenIcon" [size]="44" /><h3>This collection is waiting for a story.</h3><p>Open a book from the catalogue and add it to this collection.</p><a routerLink="/books">Discover books</a></div> }
+        </section>
+      }
+    </div>
+  }
+
+  @if (editorOpen()) {
+    <div class="modal-backdrop" (click)="closeEditor()">
+      <section class="shelf-editor" role="dialog" aria-modal="true" aria-labelledby="shelf-editor-title" (click)="$event.stopPropagation()"><button type="button" class="modal-close" (click)="closeEditor()" aria-label="Close collection editor"><lucide-icon [img]="XIcon" [size]="18" /></button><p class="app-eyebrow"><lucide-icon [img]="FolderHeartIcon" [size]="15" /> Collection</p><h2 id="shelf-editor-title">{{ editingId() === null ? 'Create a new shelf.' : 'Refine your collection.' }}</h2><form (ngSubmit)="saveShelf()"><label>Name<input type="text" name="shelfName" required minlength="2" maxlength="60" autocomplete="off" placeholder="Weekend reads" [ngModel]="name()" (ngModelChange)="name.set($event)" /></label><label>Description <span>Optional</span><textarea name="description" rows="3" maxlength="280" placeholder="Books for a slow Sunday morning…" [ngModel]="description()" (ngModelChange)="description.set($event)"></textarea></label><fieldset><legend>Shelf color</legend><div class="color-options">@for (option of colorOptions; track option) { <button type="button" [style.background]="option" [class.selected]="color() === option" (click)="color.set(option)" [attr.aria-label]="'Use color ' + option">@if (color() === option) { <lucide-icon [img]="CheckIcon" [size]="15" /> }</button> }</div></fieldset><p class="private-note"><lucide-icon [img]="LockIcon" [size]="15" /> Collections are private and visible only in your account.</p><button class="save-shelf" type="submit" [disabled]="!canSave()"><lucide-icon [img]="SaveIcon" [size]="16" />{{ saving() ? 'Saving…' : editingId() === null ? 'Create collection' : 'Save changes' }}</button></form></section>
+    </div>
+  }
+</section>

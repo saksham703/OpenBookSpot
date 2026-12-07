@@ -6,9 +6,7 @@ Supports two credential flows required by the product:
 2. Google OAuth 2.0 — the browser obtains a Google ID token which is verified
    server-side here, so no password is ever handled for those accounts.
 """
-from __future__ import annotations
-
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response, status
 from fastapi.concurrency import run_in_threadpool
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token as google_id_token
@@ -50,7 +48,7 @@ def _issue_token(user: User) -> TokenResponse:
 async def register(
     request: Request,
     response: Response,
-    payload: RegisterRequest,
+    payload: RegisterRequest = Body(...),
     db: AsyncSession = Depends(get_db),
 ) -> TokenResponse:
     """Register a new local account and return an access token."""
@@ -77,7 +75,7 @@ async def register(
 async def login(
     request: Request,
     response: Response,
-    payload: LoginRequest,
+    payload: LoginRequest = Body(...),
     db: AsyncSession = Depends(get_db),
 ) -> TokenResponse:
     """Authenticate with email + password (normal users and admins)."""
@@ -87,6 +85,8 @@ async def login(
     valid = user is not None and verify_password(payload.password, user.password or "")
     if not valid:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Incorrect email or password")
+    if not user.is_active:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "This account has been disabled")
 
     # Keep the bootstrap admin elevated even if the row predates that config.
     expected_role = _resolve_role(email)
@@ -102,7 +102,7 @@ async def login(
 async def google_login(
     request: Request,
     response: Response,
-    payload: GoogleLoginRequest,
+    payload: GoogleLoginRequest = Body(...),
     db: AsyncSession = Depends(get_db),
 ) -> TokenResponse:
     """Verify a Google ID token and sign the user in (creating them if new)."""
@@ -133,15 +133,19 @@ async def google_login(
             name=idinfo.get("name") or email.split("@")[0],
             password=None,  # OAuth accounts have no local password
             role=_resolve_role(email),
+            is_active=True,
             email_verified=True,
         )
         db.add(user)
         await db.commit()
         await db.refresh(user)
-    elif not user.email_verified:
-        user.email_verified = True
-        await db.commit()
-        await db.refresh(user)
+    else:
+        if not user.is_active:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "This account has been disabled")
+        if not user.email_verified:
+            user.email_verified = True
+            await db.commit()
+            await db.refresh(user)
     return _issue_token(user)
 
 

@@ -18,6 +18,57 @@ frontend/   Angular single-page application
 
 ---
 
+## Personal reading features
+
+Authenticated readers can use:
+
+- **Personal library:** `want to read`, `reading`, and `finished` shelves with page progress.
+- **AI concierge:** a draggable floating assistant available across the app, plus a full conversational discovery workspace. It knows OpenBookSpot features and books, can answer general questions, and gently points unrelated follow-up questions back to reading or the app.
+- **Personalized recommendations:** transparent suggestions based on library, favorites, ratings, authors, and subjects.
+- **Reading goals:** annual book targets with completion and page analytics.
+- **Custom collections:** private, named shelves with color coding and book membership.
+
+The feature schema is additive. After backing up the target database, apply the
+idempotent migration once before deploying the new backend:
+
+```powershell
+cd backend
+python migrate_personal_reading_features.py
+```
+
+The migration can be rerun safely; it does not remove catalogue or user data.
+
+---
+
+## Administrator dashboard
+
+Admins can open `/admin` to view application totals and manage registered accounts. The
+dashboard includes:
+
+- live user, catalogue, library, review, favorite, and shelf counts;
+- paginated user search and role/account-state filters;
+- per-user activity counts derived from existing feature tables;
+- role changes and reversible disable/re-enable controls.
+
+Every admin endpoint requires the current database role to be `admin`. The frontend route
+and profile-menu link are also restricted to admins, but the backend remains the security
+boundary. Disabled users cannot sign in or use existing bearer tokens.
+
+The dashboard does not create an audit log, dashboard snapshot, or per-action event table.
+It adds only one boolean account-state column. Apply its idempotent migration once before
+deploying the corresponding backend:
+
+```powershell
+cd backend
+python migrate_admin_dashboard.py
+```
+
+Existing accounts are marked active. The application prevents admins from disabling
+themselves, disabling/demoting the configured bootstrap admin, or removing the last active
+administrator.
+
+---
+
 ## Prerequisites
 
 - Python 3.12+
@@ -37,7 +88,8 @@ copy .env.example .env                    # then fill in real values
 python run.py
 ```
 
-API docs are served at `http://localhost:8000/docs`.
+API docs are served at `http://localhost:8000/docs`. Set `BACKEND_PORT` before
+running `run.py` to override the local port; update `frontend/proxy.conf.json` to match.
 
 ### Quality gates
 
@@ -53,12 +105,14 @@ pytest              # unit & smoke tests
 ```powershell
 cd frontend
 npm ci
-npm start           # http://localhost:4200
+npm start           # http://localhost:4200; /api is proxied to http://127.0.0.1:8000
 ```
 
-Before a **production** build, set the real API URL and Google client id in
-[`frontend/src/environments/environment.ts`](frontend/src/environments/environment.ts)
-(the default `apiBaseUrl` points at `localhost` for development):
+During local development, Angular proxies `/api` to FastAPI on port 8000 using
+[`frontend/proxy.conf.json`](frontend/proxy.conf.json). Keep the backend running in a
+separate terminal. Before a **production** build, set the API URL and Google client id in
+[`frontend/src/environments/environment.ts`](frontend/src/environments/environment.ts) when
+the deployment does not reverse-proxy `/api` to the backend:
 
 ```powershell
 npm run build       # outputs dist/
@@ -79,7 +133,7 @@ All backend settings come from environment variables (see
 | `CORS_ORIGINS` | Comma-separated allowed origins | Real frontend origin(s) only |
 | `GOOGLE_CLIENT_ID` | Verifies Google ID tokens | Required for Google sign-in |
 | `FIRST_ADMIN_EMAIL` | Email auto-promoted to admin | Optional |
-| `AI_ENABLED` / `AI_API_KEY` / `AI_BASE_URL` / `AI_MODEL` | AI concierge provider | Optional |
+| `AI_API_KEY` / `AI_BASE_URL` / `AI_MODEL` | OpenAI-compatible AI concierge provider | Optional; without a key the chat UI remains available but cannot produce live AI answers |
 | `RATE_LIMIT_ENABLED` | Toggle rate limiting | `true` |
 | `RATE_LIMIT_DEFAULT` | Global per-IP limit | e.g. `300/minute` |
 | `RATE_LIMIT_STORAGE_URI` | Shared limiter store | `redis://…` for multi-instance |

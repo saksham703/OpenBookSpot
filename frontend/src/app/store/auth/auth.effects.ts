@@ -4,9 +4,13 @@ import { Router } from '@angular/router';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
 
+import {
+  DEVELOPMENT_AUTH_RESPONSE,
+} from '@core/auth/auth-bypass';
 import { AuthApiService } from '@core/api/auth-api.service';
 import { toApiError } from '@core/api/api-error';
 import { TokenService } from '@core/services/token.service';
+import { environment } from '@env/environment';
 import { AuthActions } from './auth.actions';
 
 /** Side-effects for the auth feature: API calls, token persistence, and navigation. */
@@ -17,39 +21,59 @@ export class AuthEffects {
   private readonly tokenService = inject(TokenService);
   private readonly router = inject(Router);
 
+  private developmentAuthSuccess() {
+    return this.authApi.me().pipe(
+      map((user) =>
+        AuthActions.authSuccess({
+          response: { ...DEVELOPMENT_AUTH_RESPONSE, user },
+        }),
+      ),
+      catchError((err) => of(AuthActions.authFailure({ error: toApiError(err).message }))),
+    );
+  }
+
   login$ = createEffect(() =>
     this.actions$.pipe(
       ofType(AuthActions.login),
-      switchMap(({ email, password }) =>
-        this.authApi.login({ email, password }).pipe(
+      switchMap(({ email, password }) => {
+        if (environment.authBypass) {
+          return this.developmentAuthSuccess();
+        }
+        return this.authApi.login({ email, password }).pipe(
           map((response) => AuthActions.authSuccess({ response })),
           catchError((err) => of(AuthActions.authFailure({ error: toApiError(err).message }))),
-        ),
-      ),
+        );
+      }),
     ),
   );
 
   register$ = createEffect(() =>
     this.actions$.pipe(
       ofType(AuthActions.register),
-      switchMap(({ name, email, password }) =>
-        this.authApi.register({ name, email, password }).pipe(
+      switchMap(({ name, email, password }) => {
+        if (environment.authBypass) {
+          return this.developmentAuthSuccess();
+        }
+        return this.authApi.register({ name, email, password }).pipe(
           map((response) => AuthActions.authSuccess({ response })),
           catchError((err) => of(AuthActions.authFailure({ error: toApiError(err).message }))),
-        ),
-      ),
+        );
+      }),
     ),
   );
 
   loginWithGoogle$ = createEffect(() =>
     this.actions$.pipe(
       ofType(AuthActions.loginWithGoogle),
-      switchMap(({ idToken }) =>
-        this.authApi.loginWithGoogle(idToken).pipe(
+      switchMap(({ idToken }) => {
+        if (environment.authBypass) {
+          return this.developmentAuthSuccess();
+        }
+        return this.authApi.loginWithGoogle(idToken).pipe(
           map((response) => AuthActions.authSuccess({ response })),
           catchError((err) => of(AuthActions.authFailure({ error: toApiError(err).message }))),
-        ),
-      ),
+        );
+      }),
     ),
   );
 
@@ -75,6 +99,12 @@ export class AuthEffects {
     this.actions$.pipe(
       ofType(AuthActions.restoreSession),
       switchMap(() => {
+        if (environment.authBypass) {
+          return this.authApi.me().pipe(
+            map((user) => AuthActions.sessionRestored({ user })),
+            catchError(() => of(AuthActions.sessionRestoreFailed())),
+          );
+        }
         if (!this.tokenService.get()) {
           return of(AuthActions.sessionRestoreFailed());
         }
@@ -92,7 +122,7 @@ export class AuthEffects {
         ofType(AuthActions.logout),
         tap(() => {
           this.tokenService.clear();
-          this.router.navigateByUrl('/login');
+          this.router.navigateByUrl(environment.authBypass ? '/' : '/login');
         }),
       ),
     { dispatch: false },

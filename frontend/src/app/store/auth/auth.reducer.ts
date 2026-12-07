@@ -7,17 +7,24 @@ import { initialAuthState } from './auth.state';
 /** Reducer for the auth feature slice. */
 export const authReducer = createReducer(
   initialAuthState,
-  on(AuthActions.login, AuthActions.register, AuthActions.loginWithGoogle, (state) => ({
-    ...state,
-    loading: true,
-    error: null,
-  })),
+  on(
+    AuthActions.login,
+    AuthActions.register,
+    AuthActions.loginWithGoogle,
+    AuthActions.restoreSession,
+    (state) => ({
+      ...state,
+      loading: true,
+      error: null,
+    }),
+  ),
   on(AuthActions.authSuccess, (state, { response }) => ({
     ...state,
     user: response.user,
     token: response.access_token,
     loading: false,
     error: null,
+    initialized: true,
   })),
   on(AuthActions.authFailure, (state, { error }) => ({
     ...state,
@@ -28,11 +35,14 @@ export const authReducer = createReducer(
     ...state,
     user,
     loading: false,
+    initialized: true,
   })),
   on(AuthActions.sessionRestoreFailed, (state) => ({
     ...state,
     user: null,
     token: null,
+    loading: false,
+    initialized: true,
   })),
   on(AuthActions.logout, () => initialAuthState),
 );

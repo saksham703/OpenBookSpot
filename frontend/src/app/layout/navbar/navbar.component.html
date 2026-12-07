@@ -5,35 +5,121 @@
     <span>OpenBookSpot</span>
   </a>
 
-  <div class="links">
-    <a routerLink="/books">Books</a>
-    <a routerLink="/browse/genres">Genres</a>
-    <a routerLink="/browse/authors">Authors</a>
-    <a routerLink="/browse/awards">Awards</a>
-    <a routerLink="/browse/years">Years</a>
-    <a routerLink="/browse/new">New</a>
-    <a routerLink="/browse/reading-time">Reading Time</a>
-  </div>
-
   <div class="actions">
-    <button
-      type="button"
-      class="icon-btn"
-      (click)="toggleTheme()"
-      [attr.aria-label]="isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
-    >
-      <lucide-icon [img]="isDark() ? SunIcon : MoonIcon" [size]="20" />
-    </button>
-
     @if (isAuthenticated()) {
-      <a routerLink="/favorites" class="icon-btn" aria-label="Favorites">
-        <lucide-icon [img]="HeartIcon" [size]="20" />
-      </a>
-      <span class="greeting">{{ greeting() }}</span>
-      <button type="button" class="icon-btn" (click)="logout()" aria-label="Log out">
-        <lucide-icon [img]="LogOutIcon" [size]="20" />
-      </button>
+      <div class="profile-menu-host" #profileMenuHost>
+        <button
+          #profileMenuTrigger
+          type="button"
+          class="profile-trigger"
+          (click)="toggleProfileMenu()"
+          [class.open]="profileMenuOpen()"
+          [attr.aria-expanded]="profileMenuOpen()"
+          aria-controls="profile-menu"
+          aria-haspopup="true"
+          [attr.aria-label]="profileMenuOpen() ? 'Close profile menu' : 'Open profile menu'"
+          title="Profile menu"
+        >
+          <lucide-icon [img]="UserIcon" [size]="20" />
+        </button>
+
+        @if (profileMenuOpen()) {
+          <section id="profile-menu" class="profile-menu" aria-label="Profile options">
+            <div class="profile-summary">
+              <div class="avatar" aria-hidden="true">
+                <lucide-icon [img]="UserIcon" [size]="20" />
+              </div>
+              <div>
+                <p class="greeting">{{ greeting() }}</p>
+                <p class="user-role">{{ currentUser()?.role }}</p>
+              </div>
+            </div>
+
+            <div class="profile-menu-group" role="group" aria-label="Personal navigation">
+              @if (isAdmin()) {
+                <a routerLink="/admin" (click)="closeProfileMenu()">
+                  <lucide-icon [img]="ShieldIcon" [size]="18" />
+                  <span>Admin dashboard</span>
+                </a>
+              }
+              <a routerLink="/library" (click)="closeProfileMenu()">
+                <lucide-icon [img]="LibraryIcon" [size]="18" />
+                <span>My library</span>
+              </a>
+              <a routerLink="/recommendations" (click)="closeProfileMenu()">
+                <lucide-icon [img]="CompassIcon" [size]="18" />
+                <span>Recommendations</span>
+              </a>
+              <a routerLink="/concierge" (click)="closeProfileMenu()">
+                <lucide-icon [img]="BrainCircuitIcon" [size]="18" />
+                <span>AI concierge</span>
+              </a>
+              <a routerLink="/collections" (click)="closeProfileMenu()">
+                <lucide-icon [img]="FolderHeartIcon" [size]="18" />
+                <span>Collections</span>
+              </a>
+              <a routerLink="/favorites" (click)="closeProfileMenu()">
+                <lucide-icon [img]="HeartIcon" [size]="18" />
+                <span>Favorites</span>
+              </a>
+            </div>
+
+            <div class="theme-option">
+              <span>Appearance</span>
+              <div class="theme-switch" role="group" aria-label="Color theme">
+                <button
+                  type="button"
+                  [class.active]="!isDark()"
+                  [attr.aria-pressed]="!isDark()"
+                  (click)="setTheme(false)"
+                  aria-label="Use light theme"
+                  title="Light theme"
+                >
+                  <lucide-icon [img]="SunIcon" [size]="16" />
+                </button>
+                <button
+                  type="button"
+                  [class.active]="isDark()"
+                  [attr.aria-pressed]="isDark()"
+                  (click)="setTheme(true)"
+                  aria-label="Use dark theme"
+                  title="Dark theme"
+                >
+                  <lucide-icon [img]="MoonIcon" [size]="16" />
+                </button>
+              </div>
+            </div>
+
+            <button type="button" class="logout-action" (click)="logout()">
+              <lucide-icon [img]="LogOutIcon" [size]="18" />
+              <span>Log out</span>
+            </button>
+          </section>
+        }
+      </div>
     } @else {
+      <div class="theme-switch" role="group" aria-label="Color theme">
+        <button
+          type="button"
+          [class.active]="!isDark()"
+          [attr.aria-pressed]="!isDark()"
+          (click)="setTheme(false)"
+          aria-label="Use light theme"
+          title="Light theme"
+        >
+          <lucide-icon [img]="SunIcon" [size]="16" />
+        </button>
+        <button
+          type="button"
+          [class.active]="isDark()"
+          [attr.aria-pressed]="isDark()"
+          (click)="setTheme(true)"
+          aria-label="Use dark theme"
+          title="Dark theme"
+        >
+          <lucide-icon [img]="MoonIcon" [size]="16" />
+        </button>
+      </div>
       <a routerLink="/login" class="login-link">Sign in</a>
     }
   </div>

@@ -19,7 +19,7 @@ router = APIRouter(prefix="/books/{book_id}/reviews", tags=["reviews"])
 def _to_out(review: Review, user_name: str | None) -> ReviewOut:
     return ReviewOut(
         id=review.id,
-        book_sno=review.book_sno,
+        book_id=review.book_id,
         user_id=review.user_id,
         user_name=user_name,
         rating=review.rating,
@@ -35,7 +35,7 @@ async def list_reviews(book_id: int, db: AsyncSession = Depends(get_db)) -> list
     stmt = (
         select(Review, User.name)
         .join(User, User.id == Review.user_id)
-        .where(Review.book_sno == book_id)
+        .where(Review.book_id == book_id)
         .order_by(Review.created_at.desc())
     )
     rows = (await db.execute(stmt)).all()
@@ -45,7 +45,7 @@ async def list_reviews(book_id: int, db: AsyncSession = Depends(get_db)) -> list
 @router.get("/summary", response_model=ReviewSummary)
 async def review_summary(book_id: int, db: AsyncSession = Depends(get_db)) -> ReviewSummary:
     """Average rating and review count for a book."""
-    stmt = select(func.avg(Review.rating), func.count(Review.id)).where(Review.book_sno == book_id)
+    stmt = select(func.avg(Review.rating), func.count(Review.id)).where(Review.book_id == book_id)
     average, count = (await db.execute(stmt)).one()
     return ReviewSummary(average=round(float(average), 2) if average else 0.0, count=count or 0)
 
@@ -62,11 +62,11 @@ async def upsert_review(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Book not found")
 
     existing = await db.scalar(
-        select(Review).where(Review.book_sno == book_id, Review.user_id == current_user.id)
+        select(Review).where(Review.book_id == book_id, Review.user_id == current_user.id)
     )
     if existing is None:
         existing = Review(
-            book_sno=book_id,
+            book_id=book_id,
             user_id=current_user.id,
             rating=payload.rating,
             comment=payload.comment,
@@ -80,7 +80,7 @@ async def upsert_review(
     return _to_out(existing, current_user.name)
 
 
-@router.delete("/{review_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{review_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
 async def delete_review(
     book_id: int,
     review_id: int,
@@ -89,7 +89,7 @@ async def delete_review(
 ) -> None:
     """Delete the caller's own review (admins may delete any review)."""
     review = await db.get(Review, review_id)
-    if review is None or review.book_sno != book_id:
+    if review is None or review.book_id != book_id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Review not found")
     if review.user_id != current_user.id and current_user.role != "admin":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Cannot delete another user's review")

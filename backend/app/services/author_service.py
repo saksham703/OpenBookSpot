@@ -16,9 +16,7 @@ FAMOUS_AUTHOR_IDS: dict[str, list[str]] = {
     "william shakespeare": ["OL9388A"],
     "shakespeare": ["OL9388A"],
     "jane austen": ["OL21594A"],
-    "charles dickens": ["OL24638A"],
     "mark twain": ["OL18319A"],
-    "agatha christie": ["OL27695A"],
     "arthur conan doyle": ["OL27349A"],
     "leo tolstoy": ["OL26783A"],
     "fyodor dostoevsky": ["OL22242A"],
@@ -28,6 +26,8 @@ FAMOUS_AUTHOR_IDS: dict[str, list[str]] = {
     "virginia woolf": ["OL33566A"],
     "franz kafka": ["OL21277A"],
     "j. r. r. tolkien": ["OL26320A"],
+    "l. ron hubbard": ["OL42466A"],
+    "jacob neusner": ["OL27635A"],
 }
 
 

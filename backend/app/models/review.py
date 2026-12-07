@@ -14,17 +14,17 @@ class Review(Base):
     """A star rating plus optional comment left by a user on a book."""
 
     __tablename__ = "reviews"
-    __table_args__ = (UniqueConstraint("user_id", "book_sno", name="uq_review_user_book"),)
+    __table_args__ = (UniqueConstraint("user_id", "book_id", name="uq_review_user_book"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
     )
-    book_sno: Mapped[int] = mapped_column(
+    book_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("books.sno", ondelete="CASCADE"), index=True, nullable=False
     )
     rating: Mapped[int] = mapped_column(Integer, nullable=False)
-    comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+    comment: Mapped[str | None] = mapped_column("body", Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

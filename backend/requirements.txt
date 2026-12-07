@@ -2,7 +2,7 @@
 # --- API ---
 fastapi==0.115.6
 uvicorn[standard]==0.34.0
-pydantic==2.10.4
+pydantic[email]==2.10.4
 pydantic-settings==2.7.1
 
 # --- Database ---
@@ -13,7 +13,8 @@ asyncpg==0.30.0
 # --- Auth ---
 pyjwt==2.10.1
 passlib[bcrypt]==1.7.4
-google-auth==2.37.0
+bcrypt==4.0.1
+google-auth[requests]==2.37.0
 
 # --- Rate limiting & HTTP client ---
 slowapi==0.1.9

@@ -2,13 +2,13 @@
 import { isPlatformBrowser } from '@angular/common';
 import {
   AfterViewInit,
-  ChangeDetectionStrategy,
   Directive,
   ElementRef,
   OnDestroy,
   PLATFORM_ID,
   inject,
   input,
+  numberAttribute,
 } from '@angular/core';
 
 /**
@@ -18,13 +18,15 @@ import {
  */
 @Directive({
   selector: '[appReveal]',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[style.transitionDelay.ms]': 'revealDelay()',
   },
 })
 export class RevealDirective implements AfterViewInit, OnDestroy {
-  readonly revealDelay = input(0);
+  readonly revealDelay = input(0, {
+    alias: 'appReveal',
+    transform: (value: number | string) => numberAttribute(value, 0),
+  });
 
   private readonly elementRef = inject(ElementRef<HTMLElement>);
   private readonly platformId = inject(PLATFORM_ID);

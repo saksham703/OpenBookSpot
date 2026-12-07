@@ -1,0 +1,36 @@
+<section class="recommendations-page app-page" aria-labelledby="recommendations-title">
+  <header class="recommendations-header">
+    <p class="app-eyebrow"><lucide-icon [img]="SparklesIcon" [size]="15" /> Curated for you</p>
+    <h1 id="recommendations-title">Your next chapter,<br /><em>thoughtfully found.</em></h1>
+    <p>Suggestions are drawn from the subjects, authors, ratings, and shelves that shape your reading life.</p>
+    <button type="button" class="refresh-button" (click)="load()" [disabled]="loading()"><lucide-icon [img]="RefreshIcon" [size]="16" /> Refresh suggestions</button>
+  </header>
+
+  @if (loading()) {
+    <div class="recommendation-grid" aria-label="Preparing recommendations">
+      @for (item of [1,2,3,4,5,6]; track item) { <div class="recommendation-skeleton"></div> }
+    </div>
+  } @else if (error()) {
+    <div class="recommendation-state"><lucide-icon [img]="CompassIcon" [size]="52" /><h2>The compass needs a moment.</h2><p>{{ error() }}</p><button type="button" (click)="load()">Try again</button></div>
+  } @else if (!hasRecommendations()) {
+    <div class="recommendation-state"><lucide-icon [img]="BrainCircuitIcon" [size]="52" /><h2>We need a few reading signals.</h2><p>Finish, rate, favorite, or add a book to your library and this space will begin to reflect you.</p><div><a routerLink="/books">Explore books</a><a routerLink="/library">Open my library</a></div></div>
+  } @else {
+    <div class="recommendation-grid">
+      @for (recommendation of recommendations(); track recommendation.book.id; let i = $index) {
+        <article class="recommendation-card" [class.featured]="i === 0" [style.--index]="i">
+          <a class="recommendation-cover" [routerLink]="['/books', recommendation.book.id]">
+            @if (recommendation.book.cover_url) { <img [src]="recommendation.book.cover_url" [alt]="'Cover of ' + recommendation.book.title" loading="lazy" decoding="async" /> } @else { <span><lucide-icon [img]="BookOpenIcon" [size]="46" /></span> }
+          </a>
+          <div class="recommendation-copy">
+            <p class="match-label"><lucide-icon [img]="SparklesIcon" [size]="13" /> {{ confidence(recommendation.score) }}% reading match</p>
+            <h2><a [routerLink]="['/books', recommendation.book.id]">{{ recommendation.book.title }}</a></h2>
+            <p class="author">{{ recommendation.book.author || 'Unknown author' }}</p>
+            <div class="reason"><strong>Why this book</strong><p>{{ recommendation.reasons.join(' ') }}</p></div>
+            <a class="open-book" [routerLink]="['/books', recommendation.book.id]">Open this book <lucide-icon [img]="ArrowRightIcon" [size]="16" /></a>
+          </div>
+        </article>
+      }
+    </div>
+    <aside class="privacy-note"><lucide-icon [img]="BrainCircuitIcon" [size]="22" /><p><strong>Recommendations stay explainable.</strong> You can see the reading signals behind every suggestion, and AI never replaces your judgment.</p></aside>
+  }
+</section>

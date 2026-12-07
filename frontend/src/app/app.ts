@@ -7,16 +7,30 @@ import { NavbarComponent } from '@layout/navbar/navbar.component';
 import { FooterComponent } from '@layout/footer/footer.component';
 import { AuthActions } from '@store/auth/auth.actions';
 import { ThemeActions } from '@store/theme/theme.actions';
+import { NotificationService } from '@core/services/notification.service';
+import { ChatbotComponent } from '@shared/components/chatbot/chatbot.component';
+import { PageBackButtonComponent } from '@shared/components/page-back-button/page-back-button.component';
 
 /** Application shell: navbar, routed content, and footer. */
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, NavbarComponent, FooterComponent],
+  imports: [
+    RouterOutlet,
+    NavbarComponent,
+    FooterComponent,
+    ChatbotComponent,
+    PageBackButtonComponent,
+  ],
   templateUrl: './app.html',
 })
 export class App implements OnInit {
   private readonly store = inject(Store);
+  protected readonly notifications = inject(NotificationService);
+
+  dismissNotification(id: number): void {
+    this.notifications.dismiss(id);
+  }
 
   ngOnInit(): void {
     this.store.dispatch(ThemeActions.restoreFromStorage());

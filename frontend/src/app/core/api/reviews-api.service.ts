@@ -7,7 +7,7 @@ import { API_BASE_URL } from './api.config';
 
 export interface Review {
   id: number;
-  book_sno: number;
+  book_id: number;
   user_id: number;
   user_name: string | null;
   rating: number;

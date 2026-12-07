@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { ArrowLeft, BookOpen, Clock, LucideAngularModule, Zap } from 'lucide-angular';
+import { BookOpen, Clock, LucideAngularModule, Zap } from 'lucide-angular';
 import { RevealDirective } from '@shared/directives/reveal.directive';
 
 interface ReadingTier {
@@ -27,8 +27,6 @@ interface ReadingTier {
 })
 export class ReadingTimeComponent {
   private readonly router = inject(Router);
-
-  protected readonly ArrowLeftIcon = ArrowLeft;
 
   protected readonly tiers: readonly ReadingTier[] = [
     {

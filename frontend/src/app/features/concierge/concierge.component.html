@@ -1,0 +1,68 @@
+<section class="concierge app-page" aria-labelledby="concierge-title">
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+
+  <header class="concierge-header">
+    <p class="app-eyebrow"><lucide-icon [img]="SparklesIcon" [size]="15" /> AI reading companion</p>
+    <h1 id="concierge-title">A conversation<br /><em>toward your next book.</em></h1>
+    <p>Ask by mood, theme, length, or the memory of a book you loved.</p>
+  </header>
+
+  <div class="concierge-layout">
+    <aside class="prompt-panel" aria-label="Suggested prompts">
+      <div class="panel-icon"><lucide-icon [img]="FeatherIcon" [size]="28" /></div>
+      <p class="panel-kicker">Start with a feeling</p>
+      <h2>What kind of reading mood are you in?</h2>
+      <div class="prompt-list">
+        @for (prompt of prompts; track prompt) {
+          <button type="button" (click)="usePrompt(prompt)">
+            <span>{{ prompt }}</span><lucide-icon [img]="CornerDownLeftIcon" [size]="15" />
+          </button>
+        }
+      </div>
+      <div class="safety-note">
+        <lucide-icon [img]="BookOpenIcon" [size]="18" />
+        <p>Recommendations support discovery; you always choose what belongs on your shelf.</p>
+      </div>
+    </aside>
+
+    <section class="conversation" aria-label="Conversation with the book concierge">
+      <div class="conversation-topline">
+        <div><span class="status-dot"></span><strong>OpenBookSpot Concierge</strong></div>
+        <a routerLink="/books">Browse catalogue</a>
+      </div>
+
+      <div class="message-list" aria-live="polite" aria-relevant="additions">
+        @for (message of messages(); track $index) {
+          <article class="message" [class.from-user]="message.role === 'user'">
+            <span class="avatar" aria-hidden="true">
+              <lucide-icon [img]="message.role === 'user' ? UserIcon : BotIcon" [size]="18" />
+            </span>
+            <div class="message-content">
+              <span class="message-author">{{ message.role === 'user' ? 'You' : 'Concierge' }}</span>
+              <p>{{ message.content }}</p>
+              @if (message.notice) { <p class="topic-nudge">{{ message.notice }}</p> }
+            </div>
+          </article>
+        }
+        @if (sending()) {
+          <article class="message thinking" aria-label="Concierge is thinking">
+            <span class="avatar"><lucide-icon [img]="BotIcon" [size]="18" /></span>
+            <div class="typing"><span></span><span></span><span></span></div>
+          </article>
+        }
+        @if (error()) { <p class="conversation-error" role="alert">{{ error() }}</p> }
+        <div #conversationEnd></div>
+      </div>
+
+      <form class="composer" (ngSubmit)="send()">
+        <label class="sr-only" for="concierge-message">Message the concierge</label>
+        <textarea id="concierge-message" name="message" rows="2" maxlength="2000" placeholder="I’m looking for…" [ngModel]="draft()" (ngModelChange)="draft.set($event)" (keydown)="onMessageKeydown($event)" [disabled]="sending()"></textarea>
+        <button type="submit" [disabled]="!canSend()" aria-label="Send message">
+          <lucide-icon [img]="SendIcon" [size]="18" />
+        </button>
+        <small>Ctrl + Enter to send</small>
+      </form>
+    </section>
+  </div>
+</section>

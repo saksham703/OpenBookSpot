@@ -2,10 +2,23 @@
 """Shared pytest fixtures."""
 from __future__ import annotations
 
+import asyncio
+import sys
+
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.config import settings
 from app.main import create_app
+
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+
+@pytest.fixture(autouse=True)
+def disable_auth_bypass(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep security tests in the normal authenticated mode."""
+    monkeypatch.setattr(settings, "auth_bypass", False)
 
 
 @pytest.fixture

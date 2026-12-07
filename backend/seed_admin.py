@@ -34,12 +34,14 @@ async def main() -> None:
                 name="Admin",
                 password=hash_password(settings.first_admin_password),
                 role="admin",
+                is_active=True,
                 email_verified=True,
             )
             db.add(user)
             print(f"Created admin account: {email}")
         else:
             user.role = "admin"
+            user.is_active = True
             print(f"Promoted existing account to admin: {email}")
         await db.commit()
 

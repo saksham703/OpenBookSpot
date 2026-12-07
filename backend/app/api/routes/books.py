@@ -2,9 +2,9 @@
 """Book catalogue routes: list/search, featured, random, and detail."""
 from __future__ import annotations
 
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.db.session import get_db
 from app.models.book import Book
@@ -18,6 +18,7 @@ router = APIRouter(prefix="/books", tags=["books"])
 async def list_books(
     q: str | None = Query(default=None, description="Free-text search on title"),
     author: str | None = Query(default=None, description="Author name or Open Library id"),
+    genre: str | None = Query(default=None, description="Subject or genre keyword"),
     sort: str = Query(default="relevance", pattern="^(relevance|title|year_asc|year_desc)$"),
     year_from: int | None = Query(default=None, ge=0),
     year_to: int | None = Query(default=None, ge=0),
@@ -39,6 +40,8 @@ async def list_books(
         if not author_ids:
             return BookListResponse(items=[], total=0, page=page, page_size=page_size)
         stmt = stmt.where(Book.author.in_(author_ids))
+    if genre:
+        stmt = stmt.where(func.array_to_string(Book.subjects, " ").ilike(f"%{genre.strip()}%"))
     if year_from is not None:
         stmt = stmt.where(Book.publish_year >= year_from)
     if year_to is not None:

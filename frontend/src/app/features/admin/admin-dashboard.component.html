@@ -1,0 +1,215 @@
+<section class="admin-page" aria-labelledby="admin-title">
+  <header class="admin-header">
+    <div>
+      <p class="admin-eyebrow">
+        <lucide-icon [img]="ShieldIcon" [size]="15" />
+        Administrator access
+      </p>
+      <h1 id="admin-title">Application overview</h1>
+      <p>Manage access and review activity derived from existing OpenBookSpot data.</p>
+    </div>
+    <button type="button" class="refresh-button" (click)="loadOverview(); loadUsers()">
+      <lucide-icon [img]="RefreshIcon" [size]="16" />
+      Refresh
+    </button>
+  </header>
+
+  @if (overviewError()) {
+    <div class="dashboard-error" role="alert">
+      <span>{{ overviewError() }}</span>
+      <button type="button" (click)="loadOverview()">Try again</button>
+    </div>
+  }
+
+  <div class="metric-grid" aria-label="Application statistics" [attr.aria-busy]="overviewLoading()">
+    <article class="metric-card">
+      <div class="metric-icon users"><lucide-icon [img]="UsersIcon" [size]="20" /></div>
+      <p>Registered users</p>
+      <strong>{{ overviewLoading() ? '--' : compactNumber(overview()?.total_users || 0) }}</strong>
+      <span>{{ overview()?.active_users || 0 }} active</span>
+    </article>
+    <article class="metric-card">
+      <div class="metric-icon admin"><lucide-icon [img]="ShieldIcon" [size]="20" /></div>
+      <p>Administrators</p>
+      <strong>{{ overviewLoading() ? '--' : overview()?.admin_users || 0 }}</strong>
+      <span>Protected roles</span>
+    </article>
+    <article class="metric-card">
+      <div class="metric-icon disabled"><lucide-icon [img]="UserXIcon" [size]="20" /></div>
+      <p>Disabled accounts</p>
+      <strong>{{ overviewLoading() ? '--' : overview()?.disabled_users || 0 }}</strong>
+      <span>Reversible state</span>
+    </article>
+    <article class="metric-card">
+      <div class="metric-icon books"><lucide-icon [img]="BookOpenIcon" [size]="20" /></div>
+      <p>Catalogue books</p>
+      <strong>{{ overviewLoading() ? '--' : compactNumber(overview()?.catalogue_books || 0) }}</strong>
+      <span>Approximate live count</span>
+    </article>
+    <article class="metric-card">
+      <div class="metric-icon library"><lucide-icon [img]="LibraryIcon" [size]="20" /></div>
+      <p>Library entries</p>
+      <strong>{{ overviewLoading() ? '--' : compactNumber(overview()?.library_entries || 0) }}</strong>
+      <span>{{ overview()?.custom_shelves || 0 }} custom shelves</span>
+    </article>
+    <article class="metric-card">
+      <div class="metric-icon activity"><lucide-icon [img]="ActivityIcon" [size]="20" /></div>
+      <p>Community activity</p>
+      <strong>{{ overviewLoading() ? '--' : compactNumber((overview()?.reviews || 0) + (overview()?.favorite_entries || 0)) }}</strong>
+      <span>Reviews and favorites</span>
+    </article>
+  </div>
+
+  <section class="user-panel" aria-labelledby="users-title">
+    <div class="panel-heading">
+      <div>
+        <p class="section-kicker">Access management</p>
+        <h2 id="users-title">Users</h2>
+      </div>
+      <p>{{ total() }} total {{ total() === 1 ? 'account' : 'accounts' }}</p>
+    </div>
+
+    <div class="user-toolbar">
+      <label class="search-control">
+        <span class="sr-only">Search users by name or email</span>
+        <lucide-icon [img]="SearchIcon" [size]="18" />
+        <input
+          type="search"
+          placeholder="Search name or email"
+          [value]="search()"
+          (input)="onSearch($any($event.target).value)"
+        />
+      </label>
+      <div class="filter-group">
+        <label>
+          <span>Role</span>
+          <select [value]="roleFilter()" (change)="setRoleFilter($any($event.target).value)">
+            <option value="">All roles</option>
+            <option value="admin">Admin</option>
+            <option value="user">User</option>
+          </select>
+        </label>
+        <label>
+          <span>Status</span>
+          <select [value]="activeFilter()" (change)="setActiveFilter($any($event.target).value)">
+            <option value="">All states</option>
+            <option value="true">Active</option>
+            <option value="false">Disabled</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    @if (usersError()) {
+      <div class="table-state error" role="alert">
+        <lucide-icon [img]="UserXIcon" [size]="34" />
+        <h3>Unable to load users</h3>
+        <p>{{ usersError() }}</p>
+        <button type="button" (click)="loadUsers()">Try again</button>
+      </div>
+    } @else if (usersLoading()) {
+      <div class="table-state loading" aria-label="Loading users">
+        @for (row of [1, 2, 3, 4]; track row) {
+          <div class="user-skeleton"></div>
+        }
+      </div>
+    } @else if (!users().length) {
+      <div class="table-state">
+        <lucide-icon [img]="SearchIcon" [size]="34" />
+        <h3>No users match</h3>
+        <p>Try a different search or filter.</p>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Activity</th>
+              <th>Joined</th>
+              <th>Last activity</th>
+              <th><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of users(); track user.id) {
+              <tr [class.is-disabled]="!user.is_active">
+                <td>
+                  <div class="user-identity">
+                    <span class="avatar">{{ (user.name || user.email).charAt(0).toUpperCase() }}</span>
+                    <div>
+                      <strong>{{ user.name || 'Unnamed user' }}</strong>
+                      <span>{{ user.email }}</span>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <select
+                    class="role-select"
+                    [value]="user.role"
+                    [disabled]="isSelf(user) || isSaving(user.id)"
+                    [attr.aria-label]="'Change role for ' + (user.name || user.email)"
+                    (change)="changeRole(user, $any($event.target))"
+                  >
+                    <option value="user">User</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </td>
+                <td>
+                  <span class="status-pill" [class.active]="user.is_active" [class.disabled]="!user.is_active">
+                    {{ user.is_active ? 'Active' : 'Disabled' }}
+                  </span>
+                </td>
+                <td>
+                  <div class="activity-cell">
+                    <strong>{{ activityTotal(user) }} total</strong>
+                    <span>{{ user.library_count }} library · {{ user.review_count }} reviews</span>
+                  </div>
+                </td>
+                <td>{{ user.created_at | date: 'mediumDate' }}</td>
+                <td>{{ user.last_activity_at | date: 'mediumDate' }}</td>
+                <td class="row-actions">
+                  <button
+                    type="button"
+                    [class.reenable]="!user.is_active"
+                    [disabled]="isSelf(user) || isSaving(user.id)"
+                    [attr.title]="isSelf(user) ? 'You cannot change your own account' : user.is_active ? 'Disable account' : 'Re-enable account'"
+                    (click)="toggleActive(user)"
+                  >
+                    <lucide-icon [img]="user.is_active ? UserXIcon : UserCheckIcon" [size]="16" />
+                    {{ user.is_active ? 'Disable' : 'Re-enable' }}
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="pagination">
+        <span>Showing {{ rangeStart() }}-{{ rangeEnd() }} of {{ total() }}</span>
+        <div>
+          <button
+            type="button"
+            aria-label="Previous page"
+            [disabled]="page() <= 1 || usersLoading()"
+            (click)="goToPage(page() - 1)"
+          >
+            <lucide-icon [img]="ChevronLeftIcon" [size]="17" />
+          </button>
+          <span>Page {{ page() }} of {{ pages() }}</span>
+          <button
+            type="button"
+            aria-label="Next page"
+            [disabled]="page() >= pages() || usersLoading()"
+            (click)="goToPage(page() + 1)"
+          >
+            <lucide-icon [img]="ChevronRightIcon" [size]="17" />
+          </button>
+        </div>
+      </footer>
+    }
+  </section>
+</section>

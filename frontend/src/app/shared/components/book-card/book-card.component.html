@@ -1,6 +1,6 @@
 <article class="card" [appReveal]="revealDelay()">
   <div class="favorite">
-    <app-favorite-button [bookId]="book().id" [stopPropagation]="true" />
+    <app-favorite-button [bookId]="book().id" [stopPropagation]="true" [initialFavorited]="initialFavorited()" (changed)="favoriteChanged.emit($event)" />
   </div>
 
   <a
@@ -29,14 +29,14 @@
       }
 
       <div class="badges">
-        @if (book().ocaid) {
+        @if (book().download_url) {
           <span class="badge download" title="Downloadable">
-            <lucide-icon [img]="DownloadIcon" [size]="12" aria-hidden="true" />
-            Free
+            <lucide-icon [img]="DownloadIcon" [size]="12" aria-hidden="true" /> Free
           </span>
+        }
+        @if (book().read_url) {
           <span class="badge preview" title="Preview available">
-            <lucide-icon [img]="EyeIcon" [size]="12" aria-hidden="true" />
-            Preview
+            <lucide-icon [img]="EyeIcon" [size]="12" aria-hidden="true" /> Preview
           </span>
         }
       </div>

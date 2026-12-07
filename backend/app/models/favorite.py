@@ -14,13 +14,13 @@ class Favorite(Base):
     """A user's saved/bookmarked book. One row per (user, book)."""
 
     __tablename__ = "favorites"
-    __table_args__ = (UniqueConstraint("user_id", "book_sno", name="uq_favorite_user_book"),)
+    __table_args__ = (UniqueConstraint("user_id", "book_id", name="uq_favorite_user_book"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
     )
-    book_sno: Mapped[int] = mapped_column(
+    book_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("books.sno", ondelete="CASCADE"), index=True, nullable=False
     )
     created_at: Mapped[datetime] = mapped_column(

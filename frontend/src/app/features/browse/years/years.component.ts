@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { ArrowLeft, Calendar, LucideAngularModule } from 'lucide-angular';
+import { Router } from '@angular/router';
+import { Calendar, LucideAngularModule } from 'lucide-angular';
 import { RevealDirective } from '@shared/directives/reveal.directive';
 
 interface YearItem {
@@ -16,14 +16,13 @@ interface YearItem {
 @Component({
   selector: 'app-years',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, LucideAngularModule, RevealDirective],
+  imports: [LucideAngularModule, RevealDirective],
   templateUrl: './years.component.html',
   styleUrl: './years.component.scss',
 })
 export class YearsComponent {
   private readonly router = inject(Router);
 
-  protected readonly ArrowLeftIcon = ArrowLeft;
   protected readonly CalendarIcon = Calendar;
 
   protected readonly classicDecades: readonly YearItem[] = [

@@ -8,9 +8,10 @@ to boot with an unset database URL or a weak/default JWT signing key.
 from __future__ import annotations
 
 from functools import lru_cache
+from typing import Annotated
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # Signing keys that must never be used in production.
 _WEAK_JWT_SECRETS = {"", "change-me", "dev-insecure-change-me", "secret", "changeme"}
@@ -39,6 +40,7 @@ class Settings(BaseSettings):
     jwt_secret_key: str = Field(default="dev-insecure-change-me")
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24  # 24 hours
+    auth_bypass: bool = False
 
     # --- Google OAuth ------------------------------------------------------
     google_client_id: str | None = None
@@ -56,7 +58,7 @@ class Settings(BaseSettings):
     first_admin_password: str | None = None
 
     # --- CORS --------------------------------------------------------------
-    cors_origins: list[str] = Field(
+    cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:4200", "http://127.0.0.1:4200"]
     )
 
@@ -93,6 +95,8 @@ class Settings(BaseSettings):
             problems.append("JWT_SECRET_KEY must be set to a strong, unique value in production")
         if len(self.jwt_secret_key) < 32:
             problems.append("JWT_SECRET_KEY should be at least 32 characters in production")
+        if self.auth_bypass:
+            problems.append("AUTH_BYPASS must be disabled in production")
         if problems:
             raise RuntimeError("Invalid production configuration: " + "; ".join(problems))
 

@@ -1,0 +1,29 @@
+<section class="goals-page app-page" aria-labelledby="goals-title">
+  <header class="goals-header">
+    <div><p class="app-eyebrow"><lucide-icon [img]="TargetIcon" [size]="15" /> Reading goals</p><h1 id="goals-title">Read with intention.<br /><em>Grow at your pace.</em></h1><p>{{ year }} is another chance to make space for the stories that matter.</p></div>
+    <a routerLink="/library"><lucide-icon [img]="BookOpenIcon" [size]="17" /> My library</a>
+  </header>
+
+  @if (loading()) { <div class="goals-skeleton" aria-label="Loading reading goals"></div> }
+  @else if (error()) { <div class="goal-state"><lucide-icon [img]="TargetIcon" [size]="48" /><h2>Your goals need a moment.</h2><p>{{ error() }}</p><button type="button" (click)="load()">Try again</button></div> }
+  @else if (goal(); as current) {
+    <div class="challenge-grid">
+      <article class="challenge-hero">
+        <div class="challenge-copy"><p class="challenge-year"><lucide-icon [img]="CalendarIcon" [size]="16" /> {{ year }} reading challenge</p><h2>{{ statusMessage() }}</h2><p>Progress is calculated from books you mark finished in your personal library.</p></div>
+        <div class="overall-ring" [style.--goal]="completedPercent() + '%'"><div><strong>{{ completedPercent() }}%</strong><span>overall</span></div></div>
+      </article>
+
+      <article class="metric-card books"><div class="metric-icon"><lucide-icon [img]="BookCheckIcon" [size]="25" /></div><p>Books completed</p><strong>{{ current.completed_books }} <small>/ {{ current.target_books }}</small></strong><div class="metric-track"><span [style.width.%]="bookProgress()"></span></div><small>{{ bookProgress() }}% of annual goal</small></article>
+      <article class="metric-card pages"><div class="metric-icon"><lucide-icon [img]="BookOpenIcon" [size]="25" /></div><p>Pages logged</p><strong>{{ current.pages_read | number }}</strong><div class="metric-track"><span [style.width.%]="100"></span></div><small>{{ current.currently_reading }} {{ current.currently_reading === 1 ? 'book' : 'books' }} currently in progress</small></article>
+    </div>
+
+    <section class="goal-editor" aria-labelledby="goal-settings-title">
+      <div class="goal-editor-copy"><p class="app-eyebrow"><lucide-icon [img]="TargetIcon" [size]="15" /> Your pace</p><h2 id="goal-settings-title">A goal that fits your life.</h2><p>Choose ambitious but kind targets. You can change them whenever your season changes.</p></div>
+      @if (editing()) {
+        <form class="goal-form" (ngSubmit)="save()"><label>Books this year<input type="number" name="targetBooks" min="1" max="10000" required [ngModel]="targetBooks()" (ngModelChange)="targetBooks.set(+$event)" /></label><div><button type="button" class="secondary" (click)="cancel()">Cancel</button><button type="submit" class="primary" [disabled]="saving()"><lucide-icon [img]="SaveIcon" [size]="16" /> {{ saving() ? 'Saving…' : 'Save goals' }}</button></div></form>
+      } @else {
+        <div class="current-targets"><div><span>Annual books</span><strong>{{ current.target_books }}</strong></div><div><span>Books remaining</span><strong>{{ current.remaining_books | number }}</strong></div><button type="button" (click)="edit()"><lucide-icon [img]="PencilIcon" [size]="16" /> Edit goals</button></div>
+      }
+    </section>
+  }
+</section>

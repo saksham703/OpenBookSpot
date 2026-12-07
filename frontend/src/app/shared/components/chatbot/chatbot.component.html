@@ -1,0 +1,129 @@
+<section
+  #widget
+  class="chatbot-shell"
+  [class.positioned]="displayPosition()"
+  [class.is-open]="isOpen()"
+  [class.dragging]="isDragging()"
+  [style.left.px]="displayPosition()?.x"
+  [style.top.px]="displayPosition()?.y"
+  aria-label="OpenBookSpot AI assistant"
+>
+  @if (isOpen()) {
+    <div class="chatbot-panel">
+      <header class="chatbot-header">
+        <div
+          class="drag-handle"
+          role="button"
+          tabindex="0"
+          aria-label="Drag AI assistant"
+          title="Drag to move"
+          (pointerdown)="startDrag($event)"
+          (pointermove)="drag($event)"
+          (pointerup)="endDrag($event)"
+          (pointercancel)="endDrag($event)"
+        >
+          <span class="assistant-mark"><lucide-icon [img]="SparklesIcon" [size]="17" /></span>
+          <span>
+            <strong>OpenBookSpot AI</strong>
+            <small><i></i> Here to help</small>
+          </span>
+          <lucide-icon class="grip" [img]="GripIcon" [size]="18" aria-hidden="true" />
+        </div>
+        <div class="header-actions">
+          <button type="button" (click)="clearConversation()" aria-label="Start a new conversation" title="New conversation">
+            <lucide-icon [img]="ResetIcon" [size]="16" />
+          </button>
+          <button type="button" (click)="toggle()" aria-label="Minimize assistant">
+            <lucide-icon [img]="ChevronDownIcon" [size]="18" />
+          </button>
+        </div>
+      </header>
+
+      @if (isAuthenticated()) {
+        <div class="chatbot-body" aria-live="polite" aria-relevant="additions">
+          @for (message of messages(); track $index) {
+            <article class="chat-message" [class.from-user]="message.role === 'user'">
+              @if (message.role === 'assistant') {
+                <span class="message-avatar"><lucide-icon [img]="BotIcon" [size]="15" /></span>
+              }
+              <div class="message-stack">
+                <p class="bubble">{{ message.content }}</p>
+                @if (message.notice) {
+                  <p class="topic-nudge"><lucide-icon [img]="MessageIcon" [size]="14" />{{ message.notice }}</p>
+                }
+              </div>
+            </article>
+          }
+          @if (sending()) {
+            <article class="chat-message thinking" aria-label="Assistant is thinking">
+              <span class="message-avatar"><lucide-icon [img]="BotIcon" [size]="15" /></span>
+              <div class="typing"><span></span><span></span><span></span></div>
+            </article>
+          }
+          @if (error()) { <p class="chat-error" role="alert">{{ error() }}</p> }
+          <div #conversationEnd></div>
+        </div>
+
+        @if (messages().length === 1) {
+          <div class="suggestions">
+            <span>Try asking</span>
+            @for (prompt of promptSuggestions; track prompt) {
+              <button type="button" (click)="useSuggestion(prompt)">{{ prompt }}</button>
+            }
+          </div>
+        }
+
+        <form class="chat-composer" (ngSubmit)="send()">
+          <label class="sr-only" for="chatbot-input">Ask OpenBookSpot AI</label>
+          <textarea
+            #chatInput
+            id="chatbot-input"
+            name="message"
+            rows="1"
+            maxlength="2000"
+            placeholder="Ask about books, this app, or anything…"
+            [ngModel]="draft()"
+            (ngModelChange)="draft.set($event)"
+            (keydown)="onComposerKeydown($event)"
+            [disabled]="sending()"
+          ></textarea>
+          <button type="submit" [disabled]="!canSend()" aria-label="Send message">
+            <lucide-icon [img]="SendIcon" [size]="17" />
+          </button>
+        </form>
+        <p class="chat-hint">Enter to send · Shift + Enter for a new line</p>
+      } @else {
+        <div class="signin-prompt">
+          <span class="large-bot"><lucide-icon [img]="BotIcon" [size]="30" /></span>
+          <h2>Your reading companion is ready</h2>
+          <p>Sign in to ask questions, get tailored book ideas, and keep the conversation going.</p>
+          <a routerLink="/login" (click)="toggle()">Sign in to chat</a>
+          <small>The assistant can help with OpenBookSpot, books, and general questions.</small>
+        </div>
+      }
+    </div>
+  } @else {
+    <button
+      type="button"
+      class="chat-launcher"
+      (click)="openFromLauncher()"
+      (pointerdown)="startDrag($event)"
+      (pointermove)="drag($event)"
+      (pointerup)="endDrag($event)"
+      (pointercancel)="endDrag($event)"
+      aria-label="Drag or open OpenBookSpot AI assistant"
+      title="Open AI assistant"
+      [attr.aria-expanded]="isOpen()"
+    >
+      <lucide-icon [img]="MessageIcon" [size]="25" />
+      <span class="launcher-label">Ask AI</span>
+      <span class="online-dot"></span>
+    </button>
+  }
+
+  @if (isOpen() && position()) {
+    <button type="button" class="position-reset" (click)="resetPosition()" title="Return assistant to the corner">
+      <lucide-icon [img]="MaximizeIcon" [size]="13" /> Reset position
+    </button>
+  }
+</section>

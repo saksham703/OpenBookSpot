@@ -4,7 +4,16 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, UniqueConstraint, func
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -17,16 +26,31 @@ class ReadingStatus(Base):
     """Tracks where a book sits in a user's personal library."""
 
     __tablename__ = "reading_status"
-    __table_args__ = (UniqueConstraint("user_id", "book_sno", name="uq_reading_user_book"),)
+    __table_args__ = (
+        UniqueConstraint("user_id", "book_id", name="uq_reading_user_book"),
+        CheckConstraint("current_page >= 0", name="ck_reading_status_current_page"),
+        CheckConstraint(
+            "progress_percent >= 0 AND progress_percent <= 100",
+            name="ck_reading_status_progress",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
     )
-    book_sno: Mapped[int] = mapped_column(
+    book_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("books.sno", ondelete="CASCADE"), index=True, nullable=False
     )
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="want_to_read")
+    current_page: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    progress_percent: Mapped[float] = mapped_column(
+        Float, nullable=False, default=0.0, server_default="0"
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

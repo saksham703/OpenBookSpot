@@ -9,6 +9,7 @@ import type { Book, BookListResponse } from '@core/models';
 export interface BookSearchParams {
   q?: string;
   author?: string;
+  genre?: string;
   sort?: 'relevance' | 'title' | 'year_asc' | 'year_desc';
   year_from?: number;
   year_to?: number;
@@ -49,7 +50,7 @@ export class BooksApiService {
   }
 
   addFavorite(id: number): Observable<void> {
-    return this.http.put<void>(`${API_BASE_URL}/favorites/${id}`, {});
+    return this.http.put<void>(`${API_BASE_URL}/favorites/${id}`, null);
   }
 
   removeFavorite(id: number): Observable<void> {

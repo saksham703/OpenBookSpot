@@ -10,13 +10,16 @@ from __future__ import annotations
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.security import decode_access_token
 from app.db.session import get_db
 from app.models.user import User
 
-_bearer = HTTPBearer(auto_error=True)
+_bearer = HTTPBearer(auto_error=False)
 
 _CREDENTIALS_ERROR = HTTPException(
     status_code=status.HTTP_401_UNAUTHORIZED,
@@ -24,12 +27,58 @@ _CREDENTIALS_ERROR = HTTPException(
     headers={"WWW-Authenticate": "Bearer"},
 )
 
+_ACCOUNT_DISABLED_ERROR = HTTPException(
+    status_code=status.HTTP_403_FORBIDDEN,
+    detail="This account has been disabled",
+)
+
+_DEVELOPMENT_USER_EMAIL = "local.dev@openbookspot.example"
+
+
+async def _get_development_user(db: AsyncSession) -> User:
+    """Resolve a persisted admin identity for the development auth bypass."""
+    user = await db.scalar(select(User).where(User.email == _DEVELOPMENT_USER_EMAIL))
+    if user is not None:
+        changed = user.role != "admin" or not user.is_active
+        user.role = "admin"
+        user.is_active = True
+        if changed:
+            await db.commit()
+            await db.refresh(user)
+        return user
+
+    user = User(
+        email=_DEVELOPMENT_USER_EMAIL,
+        name="Local developer",
+        password=None,
+        role="admin",
+        is_active=True,
+        email_verified=True,
+    )
+    db.add(user)
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        user = await db.scalar(select(User).where(User.email == _DEVELOPMENT_USER_EMAIL))
+        if user is None:
+            raise
+        user.role = "admin"
+        user.is_active = True
+        await db.commit()
+    await db.refresh(user)
+    return user
+
 
 async def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(_bearer),
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
     db: AsyncSession = Depends(get_db),
 ) -> User:
     """Resolve the authenticated user from the request's bearer token."""
+    if settings.auth_bypass and not settings.is_production:
+        return await _get_development_user(db)
+    if credentials is None:
+        raise _CREDENTIALS_ERROR
     try:
         payload = decode_access_token(credentials.credentials)
         subject = payload.get("sub")
@@ -42,6 +91,8 @@ async def get_current_user(
     user = await db.get(User, user_id)
     if user is None:
         raise _CREDENTIALS_ERROR
+    if not user.is_active:
+        raise _ACCOUNT_DISABLED_ERROR
     return user
 
 

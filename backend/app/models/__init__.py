@@ -8,7 +8,9 @@ from __future__ import annotations
 
 from app.db.base import Base
 from app.models.book import Book
+from app.models.custom_shelf import CustomShelf, ShelfMembership
 from app.models.favorite import Favorite
+from app.models.reading_goal import ReadingGoal
 from app.models.reading_status import READING_STATES, ReadingStatus
 from app.models.review import Review
 from app.models.user import User
@@ -16,8 +18,11 @@ from app.models.user import User
 __all__ = [
     "Base",
     "Book",
+    "CustomShelf",
     "Favorite",
+    "ReadingGoal",
     "ReadingStatus",
+    "ShelfMembership",
     "READING_STATES",
     "Review",
     "User",

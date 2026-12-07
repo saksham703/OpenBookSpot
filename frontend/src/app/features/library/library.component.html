@@ -1,0 +1,66 @@
+<section class="library-page app-page" aria-labelledby="library-title">
+  <header class="library-header">
+    <div>
+      <p class="app-eyebrow"><lucide-icon [img]="LibraryIcon" [size]="15" /> Personal library</p>
+      <h1 id="library-title">Your reading life,<br /><em>all in one place.</em></h1>
+      <p>Move between what is next, what is open, and what has stayed with you.</p>
+    </div>
+    <a class="discover-action" routerLink="/books"><lucide-icon [img]="PlusIcon" [size]="17" /> Add a book</a>
+  </header>
+
+  @if (!loading() && entries().length) {
+    <div class="library-stats" aria-label="Library overview">
+      <article><span>{{ counts().all }}</span><p>Books in your library</p></article>
+      <article><span>{{ counts().reading }}</span><p>Currently reading</p></article>
+      <article><span>{{ counts().finished }}</span><p>Stories completed</p></article>
+      <article class="completion"><div class="progress-ring" [style.--progress]="finishedPercent() + '%'"><span>{{ finishedPercent() }}%</span></div><p>Library completed</p></article>
+    </div>
+  }
+
+  <div class="library-workspace">
+    <aside class="shelf-navigation" aria-label="Library shelves">
+      <p class="nav-label">My shelves</p>
+      @for (shelf of shelves; track shelf.id) {
+        <button type="button" [class.active]="activeShelf() === shelf.id" (click)="selectShelf(shelf.id)" [attr.aria-current]="activeShelf() === shelf.id ? 'page' : null">
+          <span><lucide-icon [img]="shelf.id === 'finished' ? CheckIcon : shelf.id === 'reading' ? BookOpenIcon : shelf.id === 'want_to_read' ? BookHeartIcon : LibraryIcon" [size]="18" />{{ shelf.label }}</span>
+          <strong>{{ counts()[shelf.id] }}</strong>
+        </button>
+      }
+      <a routerLink="/recommendations" class="sidebar-discover"><lucide-icon [img]="SearchIcon" [size]="18" /> Find your next read <lucide-icon [img]="ChevronRightIcon" [size]="15" /></a>
+      <a routerLink="/reading-goals" class="sidebar-discover"><lucide-icon [img]="TargetIcon" [size]="18" /> Reading goals <lucide-icon [img]="ChevronRightIcon" [size]="15" /></a>
+      <a routerLink="/collections" class="sidebar-discover"><lucide-icon [img]="LibraryIcon" [size]="18" /> Custom collections <lucide-icon [img]="ChevronRightIcon" [size]="15" /></a>
+    </aside>
+
+    <section class="shelf-content" [attr.aria-busy]="loading()">
+      <div class="shelf-toolbar">
+        <div><p class="nav-label">{{ activeLabel() }}</p><h2>{{ filteredEntries().length }} {{ filteredEntries().length === 1 ? 'book' : 'books' }}</h2></div>
+        <label class="library-search"><span class="sr-only">Search your library</span><lucide-icon [img]="SearchIcon" [size]="17" /><input type="search" placeholder="Search your shelves" [value]="search()" (input)="search.set($any($event.target).value)" /></label>
+      </div>
+
+      @if (loading()) {
+        <div class="library-list" aria-label="Loading library">@for (item of [1,2,3]; track item) { <div class="library-skeleton"></div> }</div>
+      } @else if (error()) {
+        <div class="empty-state"><lucide-icon [img]="LibraryIcon" [size]="48" /><h3>Your shelves need a moment.</h3><p>{{ error() }}</p><button type="button" (click)="load()">Try again</button></div>
+      } @else if (!filteredEntries().length) {
+        <div class="empty-state"><lucide-icon [img]="activeShelf() === 'finished' ? BookCheckIcon : BookOpenIcon" [size]="48" /><h3>{{ entries().length ? 'No books match here yet.' : 'Your library is ready for its first story.' }}</h3><p>{{ entries().length ? 'Try another shelf or search term.' : 'Open a book detail page and add it to a reading shelf.' }}</p><a routerLink="/books">Explore the catalogue</a></div>
+      } @else {
+        <div class="library-list">
+          @for (entry of filteredEntries(); track entry.book.id; let i = $index) {
+            <article class="library-book" [style.--delay.ms]="animationDelay(i)">
+              <a class="library-cover-link" [routerLink]="['/books', entry.book.id]">
+                @if (entry.book.cover_url) { <img [src]="entry.book.cover_url" [alt]="'Cover of ' + entry.book.title" loading="lazy" decoding="async" /> } @else { <div class="cover-fallback"><lucide-icon [img]="BookOpenIcon" [size]="30" /></div> }
+              </a>
+              <div class="library-book-copy"><a [routerLink]="['/books', entry.book.id]"><h3>{{ entry.book.title }}</h3></a><p>{{ entry.book.author || 'Unknown author' }}</p><div class="book-meta">@if (entry.book.publish_year) { <span>{{ entry.book.publish_year }}</span> } @if (entry.book.pages) { <span>{{ entry.book.pages }} pages</span> }</div>
+                @if (entry.status === 'reading' || entry.progress_percent) { <div class="book-progress"><div><span [style.width.%]="entry.progress_percent || 0"></span></div><small>{{ entry.progress_percent || 0 }}% read</small></div> }
+              </div>
+              <div class="book-actions">
+                <label><span class="sr-only">Reading status for {{ entry.book.title }}</span><select [value]="entry.status" [disabled]="isSaving(entry.book.id)" (change)="move(entry, $any($event.target).value)"><option value="want_to_read">Want to read</option><option value="reading">Reading</option><option value="finished">Finished</option></select></label>
+                <button type="button" class="remove" (click)="remove(entry)" [disabled]="isSaving(entry.book.id)" aria-label="Remove {{ entry.book.title }} from library"><lucide-icon [img]="TrashIcon" [size]="17" /></button>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  </div>
+</section>

@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import {
-  ArrowLeft,
   Atom,
   BookOpen,
   Clock,
@@ -41,8 +40,6 @@ interface GenreItem {
 export class GenresComponent {
   private readonly router = inject(Router);
 
-  protected readonly ArrowLeftIcon = ArrowLeft;
-
   protected readonly genres: readonly GenreItem[] = [
     { label: 'Fiction',    keyword: 'fiction',         icon: BookOpen,   gradient: 'linear-gradient(135deg,#7c3aed,#a855f7)', description: 'Novels, short stories & literary classics' },
     { label: 'Romance',    keyword: 'romance',         icon: Heart,      gradient: 'linear-gradient(135deg,#f43f5e,#fb7185)', description: 'Love stories and heartfelt journeys' },
@@ -61,6 +58,6 @@ export class GenresComponent {
 
   /** Navigate to the book catalogue filtered by a genre keyword. */
   protected browse(keyword: string): void {
-    void this.router.navigate(['/books'], { queryParams: { q: keyword } });
+    void this.router.navigate(['/books'], { queryParams: { genre: keyword } });
   }
 }

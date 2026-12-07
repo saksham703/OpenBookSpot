@@ -13,7 +13,9 @@ def test_development_allows_defaults() -> None:
 
 
 def test_production_rejects_missing_database_url() -> None:
-    settings = Settings(environment="production", jwt_secret_key="a" * 40)
+    settings = Settings(
+        environment="production", database_url="", jwt_secret_key="a" * 40
+    )
     with pytest.raises(RuntimeError, match="DATABASE_URL"):
         settings.validate_runtime()
 
@@ -26,6 +28,28 @@ def test_production_rejects_weak_jwt_secret() -> None:
     )
     with pytest.raises(RuntimeError, match="JWT_SECRET_KEY"):
         settings.validate_runtime()
+
+
+def test_production_rejects_auth_bypass() -> None:
+    settings = Settings(
+        environment="production",
+        database_url="postgresql://u:p@h/d",
+        jwt_secret_key="a" * 40,
+        auth_bypass=True,
+    )
+    with pytest.raises(RuntimeError, match="AUTH_BYPASS"):
+        settings.validate_runtime()
+
+
+def test_comma_separated_cors_origins_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CORS_ORIGINS", "http://localhost:4200,https://openbook.example")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.cors_origins == [
+        "http://localhost:4200",
+        "https://openbook.example",
+    ]
 
 
 def test_postgres_url_upgraded_to_psycopg() -> None:

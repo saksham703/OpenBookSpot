@@ -2,7 +2,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import {
-  ArrowLeft,
   BookOpen,
   Globe,
   LucideAngularModule,
@@ -33,8 +32,6 @@ interface AwardItem {
 })
 export class AwardsComponent {
   private readonly router = inject(Router);
-
-  protected readonly ArrowLeftIcon = ArrowLeft;
 
   protected readonly awards: readonly AwardItem[] = [
     {

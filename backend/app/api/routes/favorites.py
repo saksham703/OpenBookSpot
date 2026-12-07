@@ -24,14 +24,14 @@ async def list_favorites(
     """List the current user's favorited books."""
     stmt = (
         select(Book)
-        .join(Favorite, Favorite.book_sno == Book.sno)
+        .join(Favorite, Favorite.book_id == Book.sno)
         .where(Favorite.user_id == current_user.id)
     )
     rows = (await db.scalars(stmt)).all()
     return [BookOut.model_validate(row) for row in rows]
 
 
-@router.put("/{book_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.put("/{book_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
 async def add_favorite(
     book_id: int,
     current_user: User = Depends(get_current_user),
@@ -41,14 +41,14 @@ async def add_favorite(
     if await db.get(Book, book_id) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Book not found")
     existing = await db.scalar(
-        select(Favorite).where(Favorite.user_id == current_user.id, Favorite.book_sno == book_id)
+        select(Favorite).where(Favorite.user_id == current_user.id, Favorite.book_id == book_id)
     )
     if existing is None:
-        db.add(Favorite(user_id=current_user.id, book_sno=book_id))
+        db.add(Favorite(user_id=current_user.id, book_id=book_id))
         await db.commit()
 
 
-@router.delete("/{book_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{book_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
 async def remove_favorite(
     book_id: int,
     current_user: User = Depends(get_current_user),
@@ -56,7 +56,7 @@ async def remove_favorite(
 ) -> None:
     """Un-favorite a book (idempotent)."""
     existing = await db.scalar(
-        select(Favorite).where(Favorite.user_id == current_user.id, Favorite.book_sno == book_id)
+        select(Favorite).where(Favorite.user_id == current_user.id, Favorite.book_id == book_id)
     )
     if existing is not None:
         await db.delete(existing)

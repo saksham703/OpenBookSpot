@@ -4,7 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { BookOpen, LucideAngularModule } from 'lucide-angular';
+import { BookOpen, Check, ShieldCheck, Sparkles, LucideAngularModule } from 'lucide-angular';
 
 import { GoogleLoginButtonComponent } from '@shared/components/google-login-button/google-login-button.component';
 import { AuthActions } from '@store/auth/auth.actions';
@@ -14,7 +14,7 @@ import { selectAuthError, selectAuthLoading } from '@store/auth/auth.selectors';
 @Component({
   selector: 'app-login',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, LucideAngularModule, GoogleLoginButtonComponent],
+  imports: [RouterLink, ReactiveFormsModule, LucideAngularModule, GoogleLoginButtonComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
 })
@@ -23,6 +23,9 @@ export class LoginComponent {
   private readonly fb = inject(FormBuilder);
 
   protected readonly BookOpenIcon = BookOpen;
+  protected readonly CheckIcon = Check;
+  protected readonly ShieldCheckIcon = ShieldCheck;
+  protected readonly SparklesIcon = Sparkles;
   protected readonly isRegisterMode = signal(false);
 
   protected readonly loading = toSignal(this.store.select(selectAuthLoading), {
@@ -38,6 +41,13 @@ export class LoginComponent {
 
   toggleMode(): void {
     this.isRegisterMode.update((v) => !v);
+    const nameControl = this.loginForm.controls.name;
+    if (this.isRegisterMode()) {
+      nameControl.setValidators([Validators.required, Validators.minLength(2)]);
+    } else {
+      nameControl.clearValidators();
+    }
+    nameControl.updateValueAndValidity();
   }
 
   submit(): void {

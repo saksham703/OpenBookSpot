@@ -20,7 +20,7 @@ class ReviewOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    book_sno: int = Field(serialization_alias="book_id")
+    book_id: int
     user_id: int
     user_name: str | None = None
     rating: int
